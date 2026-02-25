@@ -1,89 +1,92 @@
-package org.apache.airavata.admin_api_server.entity;
+package org.apache.airavata.admin_api_server.controller;
 
-import jakarta.persistence.*;
+import org.apache.airavata.admin_api_server.entity.ComputeResource;
+import org.apache.airavata.admin_api_server.repository.ComputeResourceRepository;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
+import java.util.Optional;
 
-@Entity
-@Table(name = "compute_resources")
-public class ComputeResource {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    
-    @Column(nullable = false)
-    private String name;
-    
-    @Column(nullable = false)
-    private String compute;
-    
-    @Column(name = "compute_type", nullable = false)
-    private String computeType;
-    
-    @Column(nullable = false)
-    private String status;
-    
-    private String description;
-    
-    // Step 2 fields - Queue Configuration
-    @Column(name = "scheduler_type")
-    private String schedulerType;
-    
-    @Column(name = "data_movement_protocol")
-    private String dataMovementProtocol;
-    
-    @ElementCollection
-    @CollectionTable(name = "compute_resource_queues", joinColumns = @JoinColumn(name = "compute_resource_id"))
-    @Column(name = "queue_name")
-    private List<String> queues;
-    
-    // Constructors
-    public ComputeResource() {}
-    
-    public ComputeResource(String name, String compute, String computeType, String status, String description) {
-        this.name = name;
-        this.compute = compute;
-        this.computeType = computeType;
-        this.status = status;
-        this.description = description;
+@RestController
+@RequestMapping("/api/compute-resources")
+public class ComputeResourceController {
+
+    private final ComputeResourceRepository repository;
+
+    public ComputeResourceController(ComputeResourceRepository repository) {
+        this.repository = repository;
     }
-    
-    public ComputeResource(String name, String compute, String computeType, String status, String description, 
-                          String schedulerType, String dataMovementProtocol, List<String> queues) {
-        this.name = name;
-        this.compute = compute;
-        this.computeType = computeType;
-        this.status = status;
-        this.description = description;
-        this.schedulerType = schedulerType;
-        this.dataMovementProtocol = dataMovementProtocol;
-        this.queues = queues;
+
+    // ✅ Get all compute resources
+    @GetMapping
+    public ResponseEntity<List<ComputeResource>> getAll() {
+        return ResponseEntity.ok(repository.findAll());
     }
-    
-    // Getters and setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-    
-    public String getCompute() { return compute; }
-    public void setCompute(String compute) { this.compute = compute; }
-    
-    public String getComputeType() { return computeType; }
-    public void setComputeType(String computeType) { this.computeType = computeType; }
-    
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-    
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-    
-    public String getSchedulerType() { return schedulerType; }
-    public void setSchedulerType(String schedulerType) { this.schedulerType = schedulerType; }
-    
-    public String getDataMovementProtocol() { return dataMovementProtocol; }
-    public void setDataMovementProtocol(String dataMovementProtocol) { this.dataMovementProtocol = dataMovementProtocol; }
-    
-    public List<String> getQueues() { return queues; }
-    public void setQueues(List<String> queues) { this.queues = queues; }
+
+    // ✅ Get compute resource by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        Optional<ComputeResource> resource = repository.findById(id);
+
+        if (resource.isPresent()) {
+            return ResponseEntity.ok(resource.get());
+        } else {
+            return ResponseEntity.status(404)
+                    .body("Compute Resource not found with id: " + id);
+        }
+    }
+
+    // ✅ Create new compute resource
+    @PostMapping
+    public ResponseEntity<ComputeResource> create(
+            @RequestBody ComputeResource computeResource) {
+
+        ComputeResource saved = repository.save(computeResource);
+        return ResponseEntity.status(201).body(saved);
+    }
+
+    // ✅ Update compute resource
+    @PutMapping("/{id}")
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestBody ComputeResource updatedResource) {
+
+        Optional<ComputeResource> optional = repository.findById(id);
+
+        if (optional.isPresent()) {
+
+            ComputeResource existing = optional.get();
+
+            existing.setName(updatedResource.getName());
+            existing.setCompute(updatedResource.getCompute());
+            existing.setComputeType(updatedResource.getComputeType());
+            existing.setStatus(updatedResource.getStatus());
+            existing.setDescription(updatedResource.getDescription());
+            existing.setSchedulerType(updatedResource.getSchedulerType());
+            existing.setDataMovementProtocol(updatedResource.getDataMovementProtocol());
+            existing.setQueues(updatedResource.getQueues());
+
+            ComputeResource saved = repository.save(existing);
+
+            return ResponseEntity.ok(saved);
+
+        } else {
+            return ResponseEntity.status(404)
+                    .body("Compute Resource not found with id: " + id);
+        }
+    }
+
+    // ✅ Delete compute resource
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> delete(@PathVariable Long id) {
+
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            return ResponseEntity.ok("Deleted successfully");
+        } else {
+            return ResponseEntity.status(404)
+                    .body("Compute Resource not found with id: " + id);
+        }
+    }
 }
