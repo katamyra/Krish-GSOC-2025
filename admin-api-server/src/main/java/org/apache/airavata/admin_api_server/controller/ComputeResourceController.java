@@ -2,7 +2,6 @@ package org.apache.airavata.admin_api_server.controller;
 
 import org.apache.airavata.admin_api_server.entity.ComputeResource;
 import org.apache.airavata.admin_api_server.repository.ComputeResourceRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,69 +12,78 @@ import java.util.Optional;
 @RequestMapping("/api/compute-resources")
 public class ComputeResourceController {
 
-    @Autowired
-    private ComputeResourceRepository computeResourceRepository;
+    private final ComputeResourceRepository repository;
+
+    public ComputeResourceController(ComputeResourceRepository repository) {
+        this.repository = repository;
+    }
 
     @GetMapping
-    public ResponseEntity<List<ComputeResource>> getAllComputeResources() {
-        List<ComputeResource> computeResources = computeResourceRepository.findAll();
-        return ResponseEntity.ok(computeResources);
+    public ResponseEntity<List<ComputeResource>> getAll() {
+        List<ComputeResource> list = repository.findAll();
+        return ResponseEntity.ok(list);
     }
 
+    //  Get compute resource by ID
     @GetMapping("/{id}")
-    public ResponseEntity<ComputeResource> getComputeResourceById(@PathVariable Long id) {
-        Optional<ComputeResource> computeResource = computeResourceRepository.findById(id);
-        return computeResource.map(ResponseEntity::ok)
-                             .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        Optional<ComputeResource> resource = repository.findById(id);
+
+        if (resource.isPresent()) {
+            return ResponseEntity.ok(resource.get());
+        } else {
+            return ResponseEntity
+                    .status(404)
+                    .body("Compute Resource not found with id: " + id);
+        }
     }
 
+    //  Create new compute resource
     @PostMapping
-    public ResponseEntity<ComputeResource> createComputeResource(@RequestBody ComputeResource computeResource) {
-        ComputeResource savedComputeResource = computeResourceRepository.save(computeResource);
-        return ResponseEntity.ok(savedComputeResource);
+    public ResponseEntity<ComputeResource> create(
+            @RequestBody ComputeResource computeResource) {
+
+        ComputeResource saved = repository.save(computeResource);
+        return ResponseEntity.status(201).body(saved);
     }
 
+    //  Update compute resource
     @PutMapping("/{id}")
-    public ResponseEntity<ComputeResource> updateComputeResource(@PathVariable Long id, @RequestBody ComputeResource computeResourceDetails) {
-        Optional<ComputeResource> optionalComputeResource = computeResourceRepository.findById(id);
-        if (optionalComputeResource.isPresent()) {
-            ComputeResource computeResource = optionalComputeResource.get();
-            computeResource.setName(computeResourceDetails.getName());
-            computeResource.setCompute(computeResourceDetails.getCompute());
-            computeResource.setComputeType(computeResourceDetails.getComputeType());
-            computeResource.setStatus(computeResourceDetails.getStatus());
-            computeResource.setDescription(computeResourceDetails.getDescription());
-            computeResource.setSchedulerType(computeResourceDetails.getSchedulerType());
-            computeResource.setDataMovementProtocol(computeResourceDetails.getDataMovementProtocol());
-            computeResource.setQueues(computeResourceDetails.getQueues());
-            ComputeResource updatedComputeResource = computeResourceRepository.save(computeResource);
-            return ResponseEntity.ok(updatedComputeResource);
+    public ResponseEntity<?> update(
+            @PathVariable Long id,
+            @RequestBody ComputeResource updatedResource) {
+
+        Optional<ComputeResource> existing = repository.findById(id);
+
+        if (existing.isPresent()) {
+
+            ComputeResource resource = existing.get();
+
+            resource.setName(updatedResource.getName());
+            resource.setHost(updatedResource.getHost());
+
+            ComputeResource saved = repository.save(resource);
+
+            return ResponseEntity.ok(saved);
+
         } else {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity
+                    .status(404)
+                    .body("Compute Resource not found with id: " + id);
         }
     }
 
+    //  Delete compute resource
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteComputeResource(@PathVariable Long id) {
-        if (computeResourceRepository.existsById(id)) {
-            computeResourceRepository.deleteById(id);
-            return ResponseEntity.ok().build();
-        } else {
-            return ResponseEntity.notFound().build();
-        }
-    }
+    public ResponseEntity<?> delete(@PathVariable Long id) {
 
-    @GetMapping("/search")
-    public ResponseEntity<List<ComputeResource>> searchComputeResources(@RequestParam String keyword) {
-        try {
-            System.out.println("Searching compute resources with keyword: " + keyword);
-            List<ComputeResource> computeResources = computeResourceRepository.findByKeyword(keyword);
-            System.out.println("Found " + computeResources.size() + " compute resources");
-            return ResponseEntity.ok(computeResources);
-        } catch (Exception e) {
-            System.err.println("Error searching compute resources: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.internalServerError().build();
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            return ResponseEntity.ok("Deleted successfully");
+        } else {
+            return ResponseEntity
+                    .status(404)
+                    .body("Compute Resource not found with id: " + id);
         }
     }
 }
