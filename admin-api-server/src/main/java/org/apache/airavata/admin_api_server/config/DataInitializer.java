@@ -18,8 +18,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class DataInitializer implements CommandLineRunner {
+
+    private static final Logger logger = LoggerFactory.getLogger(DataInitializer.class);
 
     @Autowired
     private ModelRepository modelRepository;
@@ -42,21 +47,27 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         if (modelRepository.count() == 0) {
+            logger.info("Initializing Models...");
             initializeModels();
         }
         if (datasetRepository.count() == 0) {
+            logger.info("Initializing Datasets...");
             initializeDatasets();
         }
         if (notebookRepository.count() == 0) {
+            logger.info("Initializing Notebooks...");
             initializeNotebooks();
         }
         if (repositoryRepository.count() == 0) {
+            logger.info("Initializing Repositories...");
             initializeRepositories();
         }
         if (storageResourceRepository.count() == 0) {
+            logger.info("Initializing Storage Resources...");
             initializeStorageResources();
         }
         if (computeResourceRepository.count() == 0) {
+            logger.info("Initializing Compute Resources...");
             initializeComputeResources();
         }
     }
